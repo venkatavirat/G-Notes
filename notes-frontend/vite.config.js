@@ -5,6 +5,6 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [react()],
   server: {
-    allowedHosts: ['sb-g7fepi7eqmyv.vercel.run'],
+    allowedHosts: ['sb-g7fepi7eqmyv.vercel.run', '.vercel.run'],
   },
 })
