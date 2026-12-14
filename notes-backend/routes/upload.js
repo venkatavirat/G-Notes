@@ -17,7 +17,7 @@ function noteAccessFilter(id, user) {
 router.get("/", async (req, res) => {
   try {
     const notes = await Note.find()
-      .populate({ path: "uploadedBy", select: "name email" })
+      .populate({ path: "uploadedBy", select: "name" })
       .sort({ createdAt: -1 });
     res.status(200).json(notes);
   } catch (error) {
@@ -66,7 +66,7 @@ router.post("/", authenticate, upload.single("file"), validateSemester({ require
       uploadedBy: req.user._id,
     });
 
-    await note.populate({ path: "uploadedBy", select: "name email" });
+    await note.populate({ path: "uploadedBy", select: "name" });
     res.status(201).json({
       message: "Note uploaded successfully!",
       note,
@@ -103,7 +103,7 @@ router.put("/:id", authenticate, upload.single("file"), validateSemester(), asyn
       noteAccessFilter(req.params.id, req.user),
       updateData,
       { new: true, runValidators: true }
-    ).populate({ path: "uploadedBy", select: "name email" });
+    ).populate({ path: "uploadedBy", select: "name" });
 
     if (!updatedNote) {
       const exists = await Note.exists({ _id: req.params.id });

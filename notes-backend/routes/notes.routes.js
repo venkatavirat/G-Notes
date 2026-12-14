@@ -68,7 +68,7 @@ router.get("/", async (req, res) => {
             }
             : {};
         const notes = await Note.find(filter)
-            .populate({ path: "uploadedBy", select: "name email" })
+            .populate({ path: "uploadedBy", select: "name" })
             .sort({ createdAt: -1 });
         res.json(notes);
     } catch (error) {
@@ -102,7 +102,7 @@ async function fetchDetailedNotes(req, res) {
                     uploadedBy: {
                         $cond: [
                             { $ifNull: ["$uploader._id", false] },
-                            { _id: "$uploader._id", name: "$uploader.name", email: "$uploader.email" },
+                            { _id: "$uploader._id", name: "$uploader.name" },
                             null
                         ]
                     }
@@ -182,7 +182,7 @@ router.get("/:id/download", async (req, res) => {
 router.get("/:id", async (req, res) => {
     try {
         const note = await Note.findById(req.params.id)
-            .populate({ path: "uploadedBy", select: "name email" });
+            .populate({ path: "uploadedBy", select: "name" });
         if (!note) {
             return res.status(404).json({ message: "Note not found" });
         }
@@ -212,7 +212,7 @@ router.post("/", authenticate, upload.single("file"), validateSemester({ require
             uploadedBy: req.user._id,
         });
 
-        await note.populate({ path: "uploadedBy", select: "name email" });
+        await note.populate({ path: "uploadedBy", select: "name" });
         res.status(201).json(note);
     } catch (error) {
         console.error("Upload error:", error);
@@ -268,7 +268,7 @@ router.put("/:id", authenticate, upload.single("file"), validateSemester(), asyn
             noteAccessFilter(req.params.id, req.user),
             updateData,
             { new: true, runValidators: true }
-        ).populate({ path: "uploadedBy", select: "name email" });
+        ).populate({ path: "uploadedBy", select: "name" });
 
         if (!updatedNote) {
             const exists = await Note.exists({ _id: req.params.id });

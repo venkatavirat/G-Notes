@@ -1,6 +1,7 @@
 require("dotenv").config();
 
 const bcrypt = require("bcryptjs");
+const { randomBytes } = require("node:crypto");
 const mongoose = require("mongoose");
 const Note = require("./models/Note");
 const User = require("./models/User");
@@ -8,25 +9,26 @@ const User = require("./models/User");
 const MONGO_URI = "mongodb://127.0.0.1:27017/gnotes";
 const SAMPLE_PDF_URL = "https://res.cloudinary.com/demo/image/upload/sample.pdf";
 const TEST_EMAIL = "testuser@example.com";
-const TEST_PASSWORD = "TestUser123!";
 
 async function seedDatabase() {
   try {
     await mongoose.connect(MONGO_URI);
     console.log(`Connected to local MongoDB: ${MONGO_URI}`);
 
-    await Note.deleteMany({});
-    await User.deleteMany({});
-    console.log("Cleared existing notes and users.");
+    const user = await User.findOneAndUpdate(
+      { email: TEST_EMAIL },
+      {
+        $setOnInsert: {
+          name: "Test User",
+          email: TEST_EMAIL,
+          password: await bcrypt.hash(randomBytes(32).toString("hex"), 10),
+          role: "student"
+        }
+      },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
 
-    const [user] = await User.create([{
-      name: "Test User",
-      email: TEST_EMAIL,
-      password: await bcrypt.hash(TEST_PASSWORD, 10),
-      role: "student"
-    }]);
-
-    await Note.insertMany([
+    const seedNotes = [
       {
         title: "Introduction to Algorithms",
         subjectName: "Computer Science",
@@ -57,10 +59,17 @@ async function seedDatabase() {
         fileName: "software-engineering-notes.pdf",
         uploadedBy: user._id
       }
-    ]);
+    ];
 
-    console.log("Seeded 1 test user and 3 sample notes.");
-    console.log(`Test login: ${TEST_EMAIL} / ${TEST_PASSWORD}`);
+    for (const note of seedNotes) {
+      await Note.updateOne(
+        { title: note.title, uploadedBy: user._id },
+        { $setOnInsert: note },
+        { upsert: true }
+      );
+    }
+
+    console.log("Seeded sample notes without deleting existing users or notes.");
   } catch (error) {
     console.error("Local MongoDB seeding failed:", error.message);
     process.exitCode = 1;
